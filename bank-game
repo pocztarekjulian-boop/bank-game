@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>BANK</title>
+<style>
+body{margin:0;background:#020617;color:white;font-family:Arial}
+.app{display:grid;grid-template-columns:260px 1fr 300px;height:100vh}
+.panel,.center{padding:10px}
+.panel{background:#020617}
+.center{background:#0f172a}
+.box{background:#020617;padding:10px;margin-bottom:10px;border-radius:10px}
+button,input{width:100%;padding:6px;margin-top:4px;border:none;border-radius:6px}
+button{background:#4ade80;color:black;font-weight:bold}
+.balance{font-size:26px;color:#4ade80}
+.small{font-size:12px;color:#94a3b8}
+.admin{background:#facc15}
+canvas{background:#020617;border-radius:10px}
+.stock{display:flex;justify-content:space-between}
+.upg{background:#1e293b}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+<!-- LEWA -->
+<div class="panel">
+<h3>🆙 Ulepszenia</h3>
+<div class="box">
+<button class="upg" onclick="upgrade(1000,1)">+1 zł / klik (1k)</button>
+<button class="upg" onclick="upgrade(10000,5)">+5 zł / klik (10k)</button>
+<button class="upg" onclick="upgrade(50000,20)">+20 zł / klik (50k)</button>
+</div>
+
+<div class="box">
+<button class="upg" onclick="buyAuto()" id="autoBtn">
+🤖 Auto‑clicker (10 000 000 zł)
+</button>
+<p class="small">Odblokuje się przy 10 mln</p>
+</div>
+
+<h3>🏦 Kredyt</h3>
+<div class="box">
+<button onclick="loan(10000)">Weź 10 000 zł</button>
+<p>Dług: <span id="debt">0</span> zł</p>
+</div>
+</div>
+
+<!-- ŚRODEK -->
+<div class="center">
+<h1>🏦 BANK</h1>
+<div class="balance" id="money"></div>
+<p>Zarabiasz: <span id="inc"></span> zł / klik</p>
+
+<button onclick="clicker()">💰 Kliknij</button>
+
+<canvas id="chart" width="520" height="160"></canvas>
+
+<div class="box">
+<h3>🤖 Bankier</h3>
+<div id="chat" class="small" style="height:80px;overflow:auto"></div>
+<button onclick="banker()">Poproś o decyzję</button>
+</div>
+</div>
+
+<!-- PRAWA -->
+<div class="panel">
+<h3>📈 GIEŁDA</h3>
+
+<div class="box">
+<div class="stock">₿ Bitcoin: <span id="btc"></span></div>
+<input id="btcAmt" type="number" placeholder="Kwota">
+<button onclick="trade('btc')">Kup / Sprzedaj</button>
+</div>
+
+<div class="box">
+<div class="stock">🏢 Nieruchomości: <span id="real"></span></div>
+<input id="realAmt" type="number">
+<button onclick="trade('real')">Kup / Sprzedaj</button>
+</div>
+
+<div class="box">
+<div class="stock">💻 Tech: <span id="tech"></span></div>
+<input id="techAmt" type="number">
+<button onclick="trade('tech')">Kup / Sprzedaj</button>
+</div>
+
+<h3>👑 Admin</h3>
+<div class="box">
+<input id="pass" placeholder="Hasło admina">
+<button class="admin" onclick="login()">Zaloguj</button>
+</div>
+
+<div class="box" id="adminPanel" style="display:none">
+<input id="setMoney" type="number" placeholder="Ustaw pieniądze">
+<button onclick="setCash()">Zastosuj</button>
+</div>
+</div>
+
+</div>
+
+<script>
+let money=JSON.parse(localStorage.getItem("money"))||5000;
+let income=JSON.parse(localStorage.getItem("income"))||1;
+let debt=JSON.parse(localStorage.getItem("debt"))||0;
+let history=JSON.parse(localStorage.getItem("history"))||[money];
+let auto=false, admin=false;
+
+let stocks={btc:40000,real:300000,tech:1200};
+const ctx=document.getElementById("chart").getContext("2d");
+
+function save(){
+ localStorage.setItem("money",money);
+ localStorage.setItem("income",income);
+ localStorage.setItem("debt",debt);
+ localStorage.setItem("history",JSON.stringify(history));
+}
+
+function update(){
+ money=Math.max(0,money);
+ moneyEl.innerText=money.toLocaleString()+" zł";
+ inc.innerText=income;
+ debtEl.innerText=debt;
+ history.push(money);
+ if(history.length>50) history.shift();
+ drawChart();
+ autoBtn.disabled = money < 10000000 || auto;
+ save();
+}
+
+function clicker(){
+ money+=income;
+ if(debt>0){debt-=10;money-=10;}
+ update();
+}
+
+function upgrade(cost,plus){
+ if(money>=cost){
+  money-=cost;
+  income+=plus;
+  update();
+ }
+}
+
+function buyAuto(){
+ if(money>=10000000 && !auto){
+  money-=10000000;
+  auto=true;
+  setInterval(()=>{money+=income;update();},1000);
+ }
+}
+
+function loan(v){
+ money+=v;
+ debt+=v*1.25;
+ update();
+}
+
+function trade(type){
+ let amt=+document.getElementById(type+"Amt").value;
+ if(amt<=0 || amt>money) return;
+ money-=amt;
+ let win=Math.random()>0.5;
+ setTimeout(()=>{
+  if(win){
+   money+=amt*2;
+   alert("📈 Udana transakcja!");
+  }else{
+   alert("📉 Strata na giełdzie");
+  }
+  update();
+ },500);
+}
+
+function drawChart(){
+ ctx.clearRect(0,0,520,160);
+ ctx.beginPath();
+ ctx.strokeStyle="#4ade80";
+ history.forEach((v,i)=>{
+  let x=i*(520/history.length);
+  let y=160-(v/Math.max(...history))*140;
+  ctx.lineTo(x,y);
+ });
+ ctx.stroke();
+}
+
+function banker(){
+ const d=[
+  "📌 Giełda jest dziś zmienna.",
+  "⚠️ Uważaj na zadłużenie.",
+  "💡 Auto‑clicker to długoterminowy cel.",
+  "🏦 Dywersyfikuj dochody."
+ ];
+ chat.innerHTML+="🤖 "+d[Math.floor(Math.random()*d.length)]+"<br>";
+ chat.scrollTop=chat.scrollHeight;
+}
+
+function updateStocks(){
+ stocks.btc+=Math.random()*2000-1000;
+ stocks.real+=Math.random()*5000-2500;
+ stocks.tech+=Math.random()*100-50;
+ btc.innerText=Math.round(stocks.btc)+" $";
+ real.innerText=Math.round(stocks.real)+" $";
+ tech.innerText=Math.round(stocks.tech)+" $";
+}
+setInterval(updateStocks,3000);
+
+function login(){
+ if(pass.value==="admin123"){
+  admin=true;
+  adminPanel.style.display="block";
+  setInterval(()=>{money+=income*10;update();},1000);
+ }
+}
+
+function setCash(){
+ if(admin){
+  money=+setMoney.value;
+  update();
+ }
+}
+
+const moneyEl=document.getElementById("money");
+const inc=document.getElementById("inc");
+const debtEl=document.getElementById("debt");
+
+update();
+updateStocks();
+</script>
+
+</body>
+</html>
